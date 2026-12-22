@@ -18,7 +18,7 @@ const iso = h => h.replace(/(<textarea[^>]*)?>[^<]*/g,(t,a)=>a?t:t.replace(/(^|[
 const $app = (h,stay) => {$("app").innerHTML=iso(h);if(!stay)scrollTo(0,0)};
 const go = h => {if(location.hash==="#"+h)route();else location.hash=h};
 let tt;const toast = m => {$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),3200)};
-const MSG = {name_mismatch:"هذا الرقم مسجل باسم مختلف. اكتب الاسم كما سجلته أول مرة، أو راجع الأستاذ.",session_expired:"انتهت جلستك. ادخل من جديد.",already_done:"سلّمت هذا الاختبار من قبل.",no_test:"هذا الاختبار غير متاح.",bad_login:"الرمز غير صحيح. اضغط أظهر الرمز وتأكد من الحروف الكبيرة والصغيرة.",too_many:"محاولات كثيرة. انتظر ربع ساعة ثم حاول.",admin_expired:"انتهت جلسة اللوحة. ادخل بالرمز من جديد.",not_allowed:"هذا القسم للمالك فقط.",network:"تعذر الاتصال. تأكد من الإنترنت ثم حدّث الصفحة."};
+const MSG = {name_mismatch:"هذا الرقم مسجل باسم مختلف. اكتب الاسم كما سجلته أول مرة، أو راجع الأستاذ.",session_expired:"انتهت جلستك. ادخل من جديد.",already_done:"سلّمت هذا الاختبار من قبل.",no_test:"هذا الاختبار غير متاح.",bad_login:"الرمز غير صحيح. اضغط أظهر الرمز وتأكد منه.",too_many:"محاولات كثيرة. انتظر ربع ساعة ثم حاول.",admin_expired:"انتهت جلسة اللوحة. ادخل بالرمز من جديد.",not_allowed:"هذا القسم للمالك فقط.",network:"تعذر الاتصال. تأكد من الإنترنت ثم حدّث الصفحة."};
 const errText = e => {const k=Object.keys(MSG).find(k=>String(e.message).includes(k));return k?MSG[k]:/fetch|network/i.test(e.message)?MSG.network:"لم تكتمل العملية. حاول مرة أخرى."};
 const fail = e => {console.error(e);if(/session_expired/.test(e.message)){S=null;Local.del("me");go("home")}toast(errText(e))};
 const refresh = async()=>{if(S)F=await Store.feed(S.token)};
