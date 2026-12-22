@@ -2,7 +2,9 @@
 const { Pool } = require("pg");
 const crypto = require("crypto");
 const DB = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
-const CODES = { owner: (process.env.OWNER_CODE || "").trim(), teacher: (process.env.TEACHER_CODE || "").trim() };
+// يوحّد كتابة الرمز: أرقام عربية أو إنجليزية، ومسافات وعلامات مخفية، وعلامتا تنصيص حول القيمة.
+const tidy = v => String(v || "").normalize("NFKC").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0).replace(/[\p{Cf}\p{Cc}]/gu, "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+const CODES = { owner: tidy(process.env.OWNER_CODE), teacher: tidy(process.env.TEACHER_CODE) };
 const missing = () => [!DB && "database", CODES.owner.length < 8 && "OWNER_CODE", (CODES.teacher.length < 8 || CODES.teacher === CODES.owner) && "TEACHER_CODE"].filter(Boolean);
 
 let pool, ready;
@@ -99,7 +101,7 @@ const OPS = {
   async adminRole(b, req) { return { role: roleOf(req) }; },
   async adminLogin(b, req, res) {
     const key = "a" + String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim(); await guard(key, 8);
-    const c = String(b.code || "").trim(), role = same(c, CODES.owner) ? "owner" : same(c, CODES.teacher) ? "teacher" : null;
+    const c = tidy(String(b.code || "").slice(0, 200)), role = same(c, CODES.owner) ? "owner" : same(c, CODES.teacher) ? "teacher" : null;
     if (!role) { await q("insert into fails(key) values($1)", [key]); throw new Bad("bad_login", 401); }
     const exp = Date.now() + 30 * 864e5; cookie(res, `${role}.${exp}.${sign(role, exp)}`, 30 * 86400); return { role };
   },
