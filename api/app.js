@@ -100,7 +100,8 @@ const OPS = {
   async savePractice(b) { const s = await who(b.token); await q("insert into practice(student,kind,score,total) values($1,$2,$3,$4)", [s, str(b.kind, 40, 1), int(b.score, 0, 200), int(b.total, 1, 200)]); return {}; },
   async adminRole(b, req) { return { role: roleOf(req) }; },
   async adminLogin(b, req, res) {
-    const key = "a" + String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim(); await guard(key, 8);
+    // القفل مرتبط بالرمزين الحاليين، فتغييرهما من Vercel يفكه
+    const key = "a" + crypto.createHmac("sha256", DB).update(CODES.owner + "|" + CODES.teacher).digest("hex").slice(0, 12) + String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim(); await guard(key, 8);
     const c = tidy(String(b.code || "").slice(0, 200)), role = same(c, CODES.owner) ? "owner" : same(c, CODES.teacher) ? "teacher" : null;
     if (!role) { await q("insert into fails(key) values($1)", [key]); throw new Bad("bad_login", 401); }
     const exp = Date.now() + 30 * 864e5; cookie(res, `${role}.${exp}.${sign(role, exp)}`, 30 * 86400); return { role };
