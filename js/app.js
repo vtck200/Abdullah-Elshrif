@@ -18,7 +18,7 @@ const iso = h => h.replace(/(<textarea[^>]*)?>[^<]*/g,(t,a)=>a?t:t.replace(/(^|[
 const $app = (h,stay) => {$("app").innerHTML=iso(h);if(!stay)scrollTo(0,0)};
 const go = h => {if(location.hash==="#"+h)route();else location.hash=h};
 let tt;const toast = m => {$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),3200)};
-const MSG = {name_mismatch:"هذا الرقم مسجل باسم مختلف. اكتب الاسم كما سجلته أول مرة، أو راجع الأستاذ.",session_expired:"انتهت جلستك. ادخل من جديد.",already_done:"سلّمت هذا الاختبار من قبل.",no_test:"هذا الاختبار غير متاح.",bad_login:"البريد أو كلمة المرور غير صحيحة.",not_admin:"هذا الحساب ليس له صلاحية لوحة التحكم.",network:"تعذر الاتصال. تأكد من الإنترنت ثم حدّث الصفحة."};
+const MSG = {name_mismatch:"هذا الرقم مسجل باسم مختلف. اكتب الاسم كما سجلته أول مرة، أو راجع الأستاذ.",session_expired:"انتهت جلستك. ادخل من جديد.",already_done:"سلّمت هذا الاختبار من قبل.",no_test:"هذا الاختبار غير متاح.",bad_login:"الرمز غير صحيح.",too_many:"محاولات كثيرة. انتظر ربع ساعة ثم حاول.",admin_expired:"انتهت جلسة اللوحة. ادخل بالرمز من جديد.",not_allowed:"هذا القسم للمالك فقط.",network:"تعذر الاتصال. تأكد من الإنترنت ثم حدّث الصفحة."};
 const errText = e => {const k=Object.keys(MSG).find(k=>String(e.message).includes(k));return k?MSG[k]:/fetch|network/i.test(e.message)?MSG.network:"لم تكتمل العملية. حاول مرة أخرى."};
 const fail = e => {console.error(e);if(/session_expired/.test(e.message)){S=null;Local.del("me");go("home")}toast(errText(e))};
 const refresh = async()=>{if(S)F=await Store.feed(S.token)};
@@ -112,6 +112,6 @@ addEventListener("change",e=>{if(e.target.form&&e.target.form.id==="tf"){T.ans[+
 addEventListener("input",e=>{if(e.target.id==="sq")$("hits").innerHTML=iso(search(e.target.value));else Admin.input(e.target)});
 let rw=innerWidth<640;addEventListener("resize",()=>{if(rw!==(rw=innerWidth<640))Mirror.draw()});
 addEventListener("hashchange",()=>{route();$("app").focus({preventScroll:true})});
-(async()=>{$("demo").hidden=LIVE;if(!S){shell("home");$app(V.enter())}
-  try{D=await Store.content();await refresh()}catch(e){fail(e)}
+(async()=>{if(!S){shell("home");$app(V.enter())}
+  try{await connected;$("demo").hidden=LIVE;D=await Store.content();await refresh()}catch(e){fail(e)}
   if(S||location.hash==="#admin")route()})();

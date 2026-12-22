@@ -1,0 +1,6 @@
+{
+  "name": "alshrif-physics",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.1" }
+}

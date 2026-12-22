@@ -1,9 +1,8 @@
-// طبقة البيانات: Store يعمل على Supabase إذا اكتمل config.js، وإلا كنسخة معاينة في المتصفح.
-const LIVE = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
+// طبقة البيانات. إذا كان خادم الموقع مجهزاً (api/app.js) يعمل الموقع فعلياً، وإلا كنسخة معاينة في المتصفح.
+let LIVE = false, MISSING = [];
 const Local = { mem:{}, get(k,d){try{const v=localStorage.getItem("ash_"+k);return v?JSON.parse(v):(k in this.mem?this.mem[k]:d)}catch(e){return k in this.mem?this.mem[k]:d}},
   set(k,v){this.mem[k]=v;try{localStorage.setItem("ash_"+k,JSON.stringify(v))}catch(e){}}, del(k){delete this.mem[k];try{localStorage.removeItem("ash_"+k)}catch(e){}} };
 const uid = () => "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const TABLES = ["posts","videos","polls","tests"];
 
 function demoStore(){
   const now = new Date().toISOString();
@@ -52,26 +51,19 @@ function demoStore(){
 }
 
 function liveStore(){
-  let c; const ready = new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
-    s.onload=()=>{c=supabase.createClient(CONFIG.supabaseUrl,CONFIG.supabaseKey);ok()};s.onerror=()=>no(Error("network"));document.head.append(s)});
-  const un = r => {if(r.error)throw Error(r.error.message);return r.data};
-  const rpc = async(f,a)=>{await ready;return un(await c.rpc(f,a))};
-  const all = async tb=>{await ready;const o=tb==="votes"?"poll":tb==="attempts"?"started_at":"created_at";return un(await c.from(tb).select("*").order(o,{ascending:false}).limit(1000))};
+  const call = async(op,o={})=>{let r,j;try{r=await fetch("/api/app",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...o,op})});j=await r.json()}catch(e){throw Error("network")}
+    if(!r.ok)throw Error(j.error||"server");return j};
   return {
-    login:(name,phone)=>rpc("student_login",{p_name:name,p_phone:phone}),
-    async content(){const [posts,videos,polls,s]=await Promise.all([all("posts"),all("videos"),all("polls"),ready.then(()=>c.from("settings").select("value").eq("key","bank").single()).then(un)]);return {posts,videos,polls,bank:s.value}},
-    feed:t=>rpc("student_feed",{p_token:t}),
-    vote:(t,p,i)=>rpc("vote",{p_token:t,p_poll:p,p_choice:i}),
-    startTest:(t,id)=>rpc("start_test",{p_token:t,p_test:id}),
-    submitTest:(t,id,a)=>rpc("submit_test",{p_token:t,p_test:id,p_answers:a}),
-    savePractice:(t,k,s,n)=>rpc("save_practice",{p_token:t,p_kind:k,p_score:s,p_total:n}),
-    async adminRole(){await ready;const {data}=await c.auth.getSession();if(!data.session)return null;const r=un(await c.from("admins").select("role").maybeSingle());return r?r.role:null},
-    async adminLogin(email,password){await ready;const {error}=await c.auth.signInWithPassword({email,password});if(error)throw Error("bad_login");const r=await this.adminRole();if(!r){await c.auth.signOut();throw Error("not_admin")}return r},
-    async adminLogout(){await ready;await c.auth.signOut()},
-    list:all,
-    async save(tb,row){await ready;const {id,...v}=row;un(id?await c.from(tb).update(v).eq("id",id):await c.from(tb).insert(v))},
-    async remove(tb,id){await ready;un(await c.from(tb).delete().eq("id",id))},
-    async saveBank(b){await ready;un(await c.from("settings").update({value:b}).eq("key","bank"))}
+    login:(name,phone)=>call("login",{name,phone}), content:()=>call("content"), feed:token=>call("feed",{token}),
+    vote:(token,poll,choice)=>call("vote",{token,poll,choice}), startTest:(token,id)=>call("startTest",{token,id}),
+    submitTest:(token,id,answers)=>call("submitTest",{token,id,answers}), savePractice:(token,kind,score,total)=>call("savePractice",{token,kind,score,total}),
+    adminRole:async()=>(await call("adminRole")).role, adminLogin:async code=>(await call("adminLogin",{code})).role, adminLogout:()=>call("adminLogout"),
+    list:table=>call("list",{table}), save:(table,row)=>call("save",{table,row}), remove:(table,id)=>call("remove",{table,id}), saveBank:bank=>call("saveBank",{bank})
   };
 }
-const Store = LIVE ? liveStore() : demoStore();
+// يسأل الخادم عن حالته مرة واحدة. تعطل الشبكة لا يحوّل الموقع إلى معاينة.
+const connected = (async()=>{let r;try{r=await fetch("/api/app")}catch(e){if(/claude/.test(location.hostname)||location.protocol==="file:")return demoStore();throw Error("network")}
+  if(r.status>=500)throw Error("network");let j=null;try{j=await r.json()}catch(e){}
+  if(j&&j.live){LIVE=true;return liveStore()}MISSING=(j&&j.missing)||[];return demoStore()})();
+connected.catch(()=>{});
+const Store = new Proxy({},{get:(_,k)=>async(...a)=>(await connected)[k](...a)});
