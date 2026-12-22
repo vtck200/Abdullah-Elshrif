@@ -3,7 +3,7 @@ const { Pool } = require("pg");
 const crypto = require("crypto");
 const DB = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
 // يوحّد كتابة الرمز لأن كيبورد الجوال يغيّرها: أرقام ونجمة عربية، حروف كبيرة وصغيرة، مسافات وعلامات مخفية، وتنصيص حول القيمة.
-const tidy = v => String(v || "").normalize("NFKC").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0).replace(/٭/g, "*").replace(/[\p{Cf}\p{Cc}\s]/gu, "").replace(/^(["'“”‘’])(.*)["'“”‘’]$/, "$2").toLowerCase();
+const tidy = v => String(v || "").normalize("NFKC").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0).replace(/٭/g, "*").replace(/[\p{Cf}\p{Cc}\s]/gu, "").replace(/^(owner|teacher)_code[=:]/i, "").replace(/^(["'“”‘’])(.*)["'“”‘’]$/, "$2").toLowerCase();
 const CODES = { owner: tidy(process.env.OWNER_CODE), teacher: tidy(process.env.TEACHER_CODE) };
 const missing = () => [!DB && "database", CODES.owner.length < 8 && "OWNER_CODE", (CODES.teacher.length < 8 || CODES.teacher === CODES.owner) && "TEACHER_CODE"].filter(Boolean);
 
@@ -23,7 +23,7 @@ create table if not exists settings (key text primary key, value jsonb not null)
 create table if not exists fails (key text not null, at timestamptz not null default now());
 insert into settings values ('bank', '{"ok":[],"hide":[]}') on conflict do nothing;`;
 async function init() {
-  if (!pool) { pool = new Pool({ connectionString: DB, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000 }); pool.on("error", e => console.error("pool", e.message)); }
+  if (!pool) { pool = new Pool({ connectionString: DB.replace(/sslmode=(prefer|require|verify-ca)\b/, "sslmode=verify-full"), max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000 }); pool.on("error", e => console.error("pool", e.message)); }
   if (!ready) ready = (async () => { const c = await pool.connect(); try { await c.query("begin"); await c.query("select pg_advisory_xact_lock(7311)"); await c.query(SCHEMA); await c.query("commit"); } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); } })().catch(e => { ready = null; throw e; });
   return ready;
 }
