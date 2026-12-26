@@ -25,7 +25,7 @@ const refresh = async()=>{if(S)F=await Store.feed(S.token)};
 
 const NAV=[["home","الرئيسية"],["lessons","الدروس"],["tests","الاختبارات"],["game","اللعبة"],["mirror","التجارب"]];
 function shell(p){
-  const k={l:"lessons",p:"lessons",t:"tests",results:"tests",refract:"mirror"}[p.split("-")[0]]||p, links=S?NAV.map(([h,t])=>`<a href="#${h}" ${h===k?'aria-current="page"':""}>${t}</a>`).join(""):"";
+  const k={l:"lessons",p:"lessons",t:"tests",results:"tests",refract:"mirror",lux:"mirror",slit:"mirror"}[p.split("-")[0]]||p, links=S?NAV.map(([h,t])=>`<a href="#${h}" ${h===k?'aria-current="page"':""}>${t}</a>`).join(""):"";
   $("top").innerHTML=`<div><a class="brand" href="#home">عبدالله الشريف للفيزياء</a><nav aria-label="الرئيسي">${links}</nav>${S?`<button data-act="out">خروج</button>`:""}</div>`;
   $("tabs").innerHTML=links;
   const news=D.posts.filter(x=>x.kind==="news").slice(0,8), one=news.map(n=>`<a href="#news">${esc(n.title)}</a>`).join("");
@@ -55,14 +55,14 @@ const V = {
   <section class="band two"><div><h2>المصطلحات</h2><dl class="terms">${x.terms.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl></div><div><h2>مثال محلول</h2><p>${M(x.ex[0])}</p><ol class="steps">${x.ex[1].map(s=>`<li><div>${M(s)}</div></li>`).join("")}</ol></div></section>
   <section class="band warn"><h2>خطأ شائع</h2><p>${M(x.err)}</p></section>
   ${exp.length?`<section class="band"><h2>تجربة من الأستاذ</h2><ul class="list">${exp.map(post).join("")}</ul></section>`:""}
-  <section class="band"><div class="quick" style="margin:0 0 30px">${okBank(id)?`<a class="btn" href="#p-${id}">تدرّب على الدرس</a>`:""}${x.lab?'<a class="btn ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)" href="#mirror">تجربة المرآة المقعرة</a>':""}${id==="6-1"?'<a class="btn ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)" href="#refract">تجربة الزاوية الحرجة</a>':""}</div>
+  <section class="band"><div class="quick" style="margin:0 0 30px">${okBank(id)?`<a class="btn" href="#p-${id}">تدرّب على الدرس</a>`:""}${x.lab?'<a class="btn ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)" href="#mirror">تجربة المرآة المقعرة</a>':""}${(([h,t]=[])=>h?`<a class="btn ghost" style="color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)" href="#${h}">${t}</a>`:"")({"6-1":["refract","تجربة الزاوية الحرجة"],"4-1":["lux","تجربة الاستضاءة"],"4-2":["slit","تجربة الحيود"],"7-2":["slit","تجربة الحيود"]}[id])}</div>
   <div class="pn">${i?`<a href="#l-${all[i-1]}">السابق: ${LESSONS[all[i-1]].t}</a>`:"<span></span>"}${all[i+1]?`<a href="#l-${all[i+1]}">التالي: ${LESSONS[all[i+1]].t}</a>`:""}</div></section>`},
  p(id){if(!LESSONS[id]||!okBank(id))return V.lessons();Q={id,qs:shuffle(bankOf(id)).map(mix),i:0,ok:0,ans:null};return quiz()},
  tests(){return `<section class="band"><h1>الاختبارات</h1><h2>اختبارات الأستاذ</h2>${F.tests.length?`<ul class="list">${F.tests.map(t=>`<li><h3>${esc(t.title)}</h3><small>${t.count} أسئلة، ${t.minutes} دقيقة${t.chapter?"، الفصل "+t.chapter:""}</small><div class="acts">${t.done?`<b>درجتك ${t.score} من ${t.total}</b>`:`<a class="btn" href="#t-${esc(t.id)}">${t.started?"أكمل الاختبار":"ابدأ الاختبار"}</a>`}</div></li>`).join("")}</ul>`:'<p class="empty">لم ينشر الأستاذ اختباراً بعد.</p>'}</section>
   <section class="band tint"><h2>تدريب على الدروس</h2><p>أسئلة قصيرة تصحح فوراً مع التعليل، وتقدر تعيدها متى شئت.</p>${D.bank.ok.length?chaps("p"):'<p class="empty">أسئلة التدريب لم تُعتمد بعد.</p>'}</section>`},
  t(id){const t=F.tests.find(t=>t.id===id);if(!t||t.done)return V.tests();return `<section class="band"><div class="qz"><h1>${esc(t.title)}</h1><p>عدد الأسئلة ${t.count}، والوقت ${t.minutes} دقيقة. يبدأ الوقت عند الضغط على الزر ولا يتوقف إذا خرجت، ولك محاولة واحدة.</p><button class="btn" data-act="tgo" data-id="${esc(id)}">${t.started?"أكمل الاختبار":"ابدأ الاختبار"}</button> <a class="btn ghost" href="#tests">رجوع</a></div></section>`},
  results(){const p=F.practice,d=F.tests.filter(t=>t.done);return `<section class="band two"><div><h1>نتائجي</h1><h2>اختبارات الأستاذ</h2>${d.length?`<ul class="list">${d.map(t=>`<li><h3>${esc(t.title)}</h3><p>${t.score} من ${t.total}</p></li>`).join("")}</ul>`:'<p class="empty">لم تسلّم اختباراً بعد.</p>'}</div><div><h2>التدريب واللعب</h2>${p.length?`<ul class="list">${p.slice(0,30).map(x=>`<li><h3>${x.kind==="game"?"لعبة مسار الضوء":"تدريب "+esc(x.kind)+" "+esc((LESSONS[x.kind]||{}).t)}</h3><p>${x.score} من ${x.total} <small>${date(x.at)}</small></p></li>`).join("")}</ul>`:'<p class="empty">ابدأ بتدريب أي درس وستظهر نتيجتك هنا.</p>'}</div></section>`},
- game(){return Game.start()}, mirror(){return Mirror.view()}, refract(){return Refract.view()}
+ game(){return Game.start()}, mirror(){return Mirror.view()}, refract(){return Refract.view()}, lux(){return Lux.view()}, slit(){return Slit.view()}
 };
 let Q=null,T=null;
 const best = l => {const r=F.practice.filter(p=>p.kind===l);return r.length?Math.max(...r.map(p=>p.score))+" من "+r[0].total:""};
@@ -88,7 +88,7 @@ async function route(){let h=decodeURIComponent(location.hash.slice(1))||"home";
   if(h==="admin"){shell("admin");return Admin.open()}
   if(!S){shell("home");$app(V.enter());return}
   const m=h.match(/^([lpt])-(.+)$/);if(m)h=m[1];if(!V[h]||h==="enter")h="home";
-  shell(m?h+"-":h);$app(m?V[h](m[2]):V[h]());if(h==="mirror")Mirror.mount();if(h==="refract")Refract.mount()}
+  shell(m?h+"-":h);$app(m?V[h](m[2]):V[h]());if(h==="mirror")Mirror.mount();if(h==="refract")Refract.mount();if(h==="lux")Lux.mount();if(h==="slit")Slit.mount()}
 const A = {
  out(){S=null;Local.del("me");go("home")},
  async vote(b){try{await Store.vote(S.token,b.dataset.id,+b.dataset.i);await refresh();const y=scrollY;route();scrollTo(0,y);toast("سُجّل صوتك")}catch(e){fail(e)}},
@@ -99,6 +99,7 @@ const A = {
  async tgo(b){b.disabled=true;try{T=await Store.startTest(S.token,b.dataset.id);T.end=Date.now()+T.left*1000;T.ans=Local.get("t_"+T.id,{});$app(testView());tick()}catch(e){fail(e);b.disabled=false}},
  gch(b){Game.ch=+b.dataset.n;$app(Game.start(),true)},gplay(){Game.play()},gpick(b){Game.pick(+b.dataset.i)},gnext(){Game.next()},gmenu(){$app(Game.start())},
  mset(b){const f=Mirror.s.f;Mirror.set({d:{"3f":3*f,"2f":2*f,"1.5f":1.5*f,"f":f,"0.5f":f/2}[b.dataset.k]})},
+ lamp(b){Lux.set({I:+b.dataset.i})},scol(b){Slit.set({c:b.dataset.k})},srun(){Slit.toggle()},
  rmed(b){Refract.set({m:b.dataset.k})},rcrit(){Refract.set({a:Math.round(Refract.calc(Refract.s).c*2)/2})},
  mlog(){const r=Mirror.calc(Mirror.s);if(r.none)return toast("لا توجد صورة لتسجيلها. حرّك الجسم أولاً.");Mirror.log=[...Mirror.log,{...Mirror.s,...r}].slice(-6);Mirror.draw()},mclear(){Mirror.log=[];Mirror.draw()}
 };
@@ -111,7 +112,7 @@ addEventListener("submit",async e=>{e.preventDefault();const f=e.target;
   else Admin.submit(f)});
 addEventListener("change",e=>{if(e.target.form&&e.target.form.id==="tf"){T.ans[+e.target.name.slice(1)]=+e.target.value;T.sure=0;$("te").textContent="";Local.set("t_"+T.id,T.ans)}else Admin.change(e.target)});
 addEventListener("input",e=>{if(e.target.id==="sq")$("hits").innerHTML=iso(search(e.target.value));else Admin.input(e.target)});
-let rw=innerWidth<640;addEventListener("resize",()=>{if(rw!==(rw=innerWidth<640)){Mirror.draw();Refract.draw()}});
+let rw=innerWidth<640;addEventListener("resize",()=>{if(rw!==(rw=innerWidth<640)){Mirror.draw();Refract.draw();Lux.draw();Slit.draw()}});
 addEventListener("hashchange",()=>{route();$("app").focus({preventScroll:true})});
 (async()=>{if(!S){shell("home");$app(V.enter())}
   try{await connected;$("demo").hidden=LIVE;D=await Store.content();await refresh()}catch(e){fail(e)}
