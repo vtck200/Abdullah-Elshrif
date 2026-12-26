@@ -43,4 +43,4 @@ const Refract = {
     st.onpointermove=e=>{if(this.drag)move(e)};st.onpointerup=st.onpointercancel=()=>this.drag=false}
 };
 // التنقل بين التجارب
-const xsw = on => `<nav class="xsw" aria-label="التجارب">${[["mirror","المرآة المقعرة"],["refract","الزاوية الحرجة"],["lux","الاستضاءة"],["slit","الحيود"]].map(([h,t])=>`<a href="#${h}" ${h===on?'aria-current="page"':""}>${t}</a>`).join("")}</nav>`;
+const xsw = on => `<nav class="xsw" aria-label="التجارب">${[["mirror","المرآة المقعرة"],["refract","الزاوية الحرجة"],["lux","الاستضاءة"],["slit","الحيود"],["coulomb","قانون كولوم"]].map(([h,t])=>`<a href="#${h}" ${h===on?'aria-current="page"':""}>${t}</a>`).join("")}</nav>`;
