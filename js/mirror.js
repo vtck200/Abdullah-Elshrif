@@ -32,7 +32,7 @@ const Mirror = {
       ${far?`<text x="${small?12:16}" y="${H-12}" class="note" font-size="${fs}">الصورة أكبر من الرسم أو أبعد منه، تابع الأرقام</text>`:""}</g></svg>`;
   },
   tasks:[["r","كوّن صورة حقيقية أصغر من الجسم",(s,r)=>r.real&&r.size==="مصغرة"],["e","كوّن صورة حقيقية مساوية للجسم",(s,r)=>r.real&&r.size==="مساوية للجسم"],["b","كوّن صورة حقيقية أكبر من الجسم",(s,r)=>r.real&&r.size==="مكبرة"],["n","ضع الجسم حيث لا تتكون صورة",(s,r)=>r.none],["v","كوّن صورة خيالية",(s,r)=>!r.none&&!r.real]],
-  view(){return `<section class="band labhead"><h1>تجربة المرآة المقعرة</h1><p>اسحب الجسم أو حرّك المؤشرات، وراقب أين تلتقي الأشعة.</p></section>
+  view(){return `<section class="band labhead">${xsw("mirror")}<h1>تجربة المرآة المقعرة</h1><p>اسحب الجسم أو حرّك المؤشرات، وراقب أين تلتقي الأشعة.</p></section>
    <section class="stage" id="stage"></section>
    <section class="band lab"><div class="ctl">
      <label for="md">بعد الجسم <b id="od"></b><input type="range" id="md" min="3" max="70" step="0.5"></label>
